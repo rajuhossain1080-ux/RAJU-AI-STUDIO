@@ -1,0 +1,57 @@
+name: Make Story Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      idea:
+        description: "গল্পের আইডিয়া (খালি রাখলে AI নিজে বেছে নেবে)"
+        required: false
+      minutes:
+        description: "আনুমানিক দৈর্ঘ্য (মিনিট)"
+        type: choice
+        options: ["1", "2", "3", "5"]
+        default: "2"
+      format:
+        description: "ভিডিওর ধরন"
+        type: choice
+        options: ["landscape", "shorts"]
+        default: "landscape"
+      voice:
+        description: "ভয়েস"
+        type: choice
+        options: ["bn-BD-PradeepNeural", "bn-BD-NabanitaNeural"]
+        default: "bn-BD-PradeepNeural"
+
+permissions:
+  contents: read
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+          pip install edge-tts requests
+      - name: Make video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          IDEA: ${{ inputs.idea }}
+          MINUTES: ${{ inputs.minutes }}
+          FORMAT: ${{ inputs.format }}
+          VOICE: ${{ inputs.voice }}
+        run: python make_video.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: my-video
+          path: |
+            output/final_video.mp4
+            output/thumbnail.jpg
+            output/youtube_info.txt
